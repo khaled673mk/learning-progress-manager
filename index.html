@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10243a">
+  <meta name="description" content="مدير محلي لحفظ واسترجاع تقدم التعلم من Gemini دون إرسال سجلاتك إلى خادم.">
+  <title>مدير تقدم التعلم</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">LP</div>
+      <div class="brand-copy">
+        <h1>مدير تقدم التعلم</h1>
+        <p>Learning Progress Manager</p>
+      </div>
+      <div class="status-pill" id="connectionStatus"><span class="status-dot"></span><span id="connectionText">تطبيق محلي</span></div>
+    </header>
+
+    <main>
+      <section class="intro-card">
+        <div>
+          <p class="eyebrow">مساحة تعلمك الخاصة</p>
+          <h2>احفظ تقدمك. وارجع من نفس النقطة.</h2>
+          <p class="intro-text">انسخ سجل JSON من Gemini للحفظ، أو حمّل سجل موضوع وانسخه إلى محادثة جديدة. بياناتك تبقى على هذا الجهاز.</p>
+        </div>
+        <div class="intro-symbol" aria-hidden="true">↗</div>
+      </section>
+
+      <section class="stats-grid" aria-label="إحصائيات التقدم">
+        <article class="stat-card"><span class="stat-label">الموضوعات المحفوظة</span><strong id="topicCount">0</strong></article>
+        <article class="stat-card"><span class="stat-label">الجلسات المسجلة</span><strong id="sessionCount">0</strong></article>
+        <article class="stat-card"><span class="stat-label">آخر تحديث</span><strong class="stat-date" id="lastUpdate">—</strong></article>
+      </section>
+
+      <nav class="tabs" aria-label="أقسام التطبيق">
+        <button class="tab active" data-tab="savePanel" type="button">حفظ جلسة</button>
+        <button class="tab" data-tab="resumePanel" type="button">بدء / استكمال</button>
+        <button class="tab" data-tab="recordsPanel" type="button">السجلات والنسخ</button>
+      </nav>
+
+      <section class="panel active" id="savePanel">
+        <div class="section-heading">
+          <div><p class="eyebrow">01 / SAVE</p><h2>حفظ جلسة من Gemini</h2></div>
+          <span class="step-tag">بعد END SESSION</span>
+        </div>
+        <div class="instruction-strip"><span class="info-icon">i</span><p>في Gemini اكتب <bdi>END SESSION</bdi>، وانسخ كائن JSON الذي ينتجه كاملًا، ثم الصقه هنا. لا تلصق ملخصًا عاديًا.</p></div>
+        <label class="field-label" for="jsonInput">بيانات الجلسة (JSON)</label>
+        <textarea id="jsonInput" class="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='الصق هنا JSON الذي أنتجه Gemini...'></textarea>
+        <div class="input-meta"><span id="inputStatus">لم يتم فحص البيانات بعد</span><span>الحد الأقصى 1 MB</span></div>
+        <div class="button-row">
+          <button class="btn btn-primary" id="validateBtn" type="button">فحص البيانات</button>
+          <button class="btn btn-secondary" id="clearInputBtn" type="button">مسح</button>
+        </div>
+        <div class="preview-card hidden" id="previewCard">
+          <div class="preview-title"><span class="check-icon">✓</span><h3>وجهة الحفظ التي تم التحقق منها</h3></div>
+          <div id="previewDetails" class="preview-details"></div>
+          <p class="preview-note" id="previewNote"></p>
+          <button class="btn btn-confirm" id="confirmSaveBtn" type="button">تأكيد الحفظ</button>
+        </div>
+        <div class="message-box hidden" id="saveMessage" role="status" aria-live="polite"></div>
+        <details class="help-details">
+          <summary>كيف أضمن أن Gemini ينتج التنسيق الصحيح؟</summary>
+          <p>انسخ تعليمات الإغلاق الموجودة في قسم «السجلات والنسخ» وأضفها مرة واحدة إلى تعليمات Gem أو إلى بداية محادثة المادة. التعليمات تفرض بنية ثابتة، والتطبيق يرفض السجلات الناقصة بدل حفظها في مكان خاطئ.</p>
+        </details>
+      </section>
+
+      <section class="panel" id="resumePanel">
+        <div class="section-heading">
+          <div><p class="eyebrow">02 / RESUME</p><h2>تحميل تقدم موضوع</h2></div>
+          <span class="step-tag">قبل START SESSION</span>
+        </div>
+        <div class="instruction-strip"><span class="info-icon">i</span><p>اختر الموضوع الذي تريد استكماله. التطبيق سيجهز حزمة استئناف من حالته الحالية وآخر جلساته؛ انسخها والصقها في محادثة Gemini الجديدة.</p></div>
+        <label class="field-label" for="topicSelect">الموضوع المحفوظ</label>
+        <select id="topicSelect" class="select-field"><option value="">لا توجد موضوعات محفوظة بعد</option></select>
+        <div class="checkbox-row"><input id="includeAllHistory" type="checkbox"><label for="includeAllHistory">ضمّ سجل كل الجلسات (قد ينتج نصًا طويلًا)</label></div>
+        <div class="button-row">
+          <button class="btn btn-primary" id="loadTopicBtn" type="button">تحميل سجل الموضوع</button>
+          <button class="btn btn-secondary" id="copyResumeBtn" type="button" disabled>نسخ حزمة الاستئناف</button>
+        </div>
+        <div class="record-preview hidden" id="loadedRecord"></div>
+        <div class="message-box hidden" id="resumeMessage" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" id="recordsPanel">
+        <div class="section-heading">
+          <div><p class="eyebrow">03 / RECORDS</p><h2>سجلاتك والنسخ الاحتياطي</h2></div>
+        </div>
+        <div class="privacy-card">
+          <span class="privacy-lock" aria-hidden="true">◆</span>
+          <div><b>تخزين محلي على هذا الجهاز</b><p>لا يرسل التطبيق محتوى سجلاتك إلى GitHub أو Google أو أي خادم. احتفظ بنسخة احتياطية خارج المتصفح تحسبًا لمسح بياناته أو تغيير الهاتف.</p></div>
+        </div>
+        <label class="field-label" for="searchRecords">بحث في الموضوعات</label>
+        <input id="searchRecords" class="text-input" type="search" placeholder="اكتب اسم المادة أو المسار أو الموضوع">
+        <div id="recordsList" class="records-list"></div>
+        <div class="divider"></div>
+        <h3 class="subheading">النسخ الاحتياطي والاستعادة</h3>
+        <p class="muted-copy">صدّر نسخة كاملة بصيغة JSON إلى مجلد التنزيلات. عند الاستيراد، يدمج التطبيق الجلسات الجديدة ولا يمسح السجلات الموجودة.</p>
+        <div class="button-row wrap-buttons">
+          <button class="btn btn-primary" id="exportAllBtn" type="button">تصدير نسخة كاملة</button>
+          <button class="btn btn-secondary" id="importBtn" type="button">استيراد / دمج نسخة</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <div class="message-box hidden" id="backupMessage" role="status" aria-live="polite"></div>
+        <div class="divider"></div>
+        <h3 class="subheading">تعليمات Gemini</h3>
+        <p class="muted-copy">أضف التعليمات التالية مرة واحدة إلى نظام التعلم الذي تستخدمه في Gemini، حتى ينتج سجلًا مطابقًا للتطبيق عند كتابة END SESSION.</p>
+        <button class="btn btn-outline" id="copyGeminiPromptBtn" type="button">نسخ تعليمات الإغلاق إلى Gemini</button>
+      </section>
+
+      <section class="footnote-card">
+        <b>تنبيه لحماية سجلاتك</b>
+        <p>قاعدة البيانات محفوظة في مساحة المتصفح. لا تستخدم وضع التصفح الخفي، ولا تمسح بيانات الموقع/المتصفح قبل تصدير نسخة احتياطية. التطبيق يطلب من المتصفح الاحتفاظ بالبيانات، لكن التصدير الدوري هو خط الدفاع الأهم.</p>
+      </section>
+    </main>
+
+    <footer><span>الإصدار 1.0.0</span><span>يعمل محليًا بعد التثبيت الأول</span></footer>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
